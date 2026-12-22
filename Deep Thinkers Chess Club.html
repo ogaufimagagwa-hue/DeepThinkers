@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Deep Thinkers Chess Club — Official Club OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
+
+        :root {
+            --bg-main: #060b13;
+            --bg-card: #0d1522;
+            --emerald-glow: rgba(16, 185, 129, 0.25);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-main);
+            color: #f8fafc;
+            overscroll-behavior-y: contain;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+        /* Photogenic Glass & Esports Glows */
+        .esports-card {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 14, 24, 0.98) 100%);
+            border: 1px solid rgba(51, 65, 85, 0.65);
+            box-shadow: 0 14px 35px -10px rgba(0, 0, 0, 0.75);
+        }
+
+        /* Chess Board Styling */
+        .board-shell {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 22px 55px -12px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(16, 185, 129, 0.35);
+        }
+
+        .chess-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+
+        .square {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.08s ease;
+        }
+
+        .sq-light { background-color: #d1fae5; color: #064e3b; }
+        .sq-dark { background-color: #059669; color: #ecfdf5; }
+        .sq-selected { background-color: #fbbf24 !important; }
+        .sq-last-light { background-color: #fde68a !important; }
+        .sq-last-dark { background-color: #d97706 !important; }
+        .sq-check {
+            background: radial-gradient(circle, rgba(239,68,68,0.96) 0%, rgba(185,28,28,0.9) 70%, rgba(127,29,29,0.5) 100%) !important;
+        }
+
+        .valid-dot {
+            width: 28%;
+            height: 28%;
+            border-radius: 9999px;
+            background-color: rgba(6, 11, 19, 0.36);
+            pointer-events: none;
+        }
+
+        .valid-capture {
+            position: absolute;
+            inset: 7%;
+            border-radius: 9999px;
+            border: 4px solid rgba(6, 11, 19, 0.42);
+            pointer-events: none;
+        }
+
+        .piece-svg {
+            width: 85%;
+            height: 85%;
+            pointer-events: none;
+            filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+            transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+            z-index: 10;
+        }
+
+        .sq-selected .piece-svg { transform: scale(1.09) translateY(-2px); }
+
+        /* Brilliant & Classification Badges */
+        .move-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 23px;
+            height: 23px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            border: 2px solid #060b13;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+            animation: badgeBounce 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .badge-brilliant { background: linear-gradient(135deg, #22d3ee, #0284c7); color: #ffffff; box-shadow: 0 0 16px #22d3ee; }
+        .badge-great { background: #3b82f6; color: #ffffff; }
+        .badge-best { background: #10b981; color: #ffffff; }
+        .badge-mistake { background: #f97316; color: #ffffff; }
+        .badge-blunder { background: #ef4444; color: #ffffff; }
+
+        @keyframes badgeBounce {
+            0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+            70% { transform: scale(1.28) rotate(8deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        @keyframes brilliantShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px) rotate(-0.6deg); }
+            40% { transform: translateX(5px) rotate(0.6deg); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+        .shake-brilliant { animation: brilliantShake 0.45s ease-in-out; }
+
+        /* Coordinates */
+        .coord-rank { position: absolute; top: 2px; left: 3px; font-size: 0.6rem; font-weight: 800; opacity: 0.8; pointer-events: none; }
+        .coord-file { position: absolute; bottom: 2px; right: 3px; font-size: 0.6rem; font-weight: 800; opacity: 0.8; pointer-events: none; }
+
+        /* Evaluation Bar */
+        .eval-bar-track {
+            width: 14px;
+            background-color: #1e293b;
+            border-radius: 9999px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .eval-bar-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+            transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Sticky Cross-Table Column */
+        .rr-table th:first-child, .rr-table td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 15;
+            background-color: #0b1220;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+        .btn-press { transition: transform 0.1s ease, background-color 0.15s ease; }
+        .btn-press:active { transform: scale(0.96); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Esports Club Header -->
+    <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-emerald-500/20 px-3 py-2.5 sm:px-6">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <!-- Club Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950 border border-emerald-300/40 shrink-0">
+                    <svg viewBox="0 0 45 45" class="w-6 h-6 text-slate-950 fill-current">
+                        <path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" />
+                        <path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-black tracking-tight text-white">DEEP THINKERS</h1>
+                        <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">CHESS CLUB</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                        <span>Tloga Tloga JSS • Sec: <strong class="text-slate-200">Ogaufi</strong></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Active Player Selector -->
+            <div class="flex items-center gap-1.5">
+                <span class="hidden sm:inline text-[11px] font-semibold text-slate-400">Player:</span>
+                <select id="activeMemberSelect" class="bg-slate-900 text-emerald-400 text-xs sm:text-sm font-extrabold px-2.5 py-1.5 rounded-xl border border-emerald-500/30 focus:outline-none cursor-pointer">
+                    <!-- Populated with 14 members -->
+                </select>
+            </div>
+        </div>
+
+        <!-- 4 Navigation Tabs -->
+        <nav class="max-w-6xl mx-auto mt-2.5 grid grid-cols-4 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+            <button data-tab="standings" class="nav-tab py-2 px-1.5 rounded-lg text-[11px] sm:text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-950/50">
+                <span>🏆</span><span>Table & Elo</span>
+            </button>
+            <button data-tab="bots" class="nav-tab py-2 px-1.5 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1 text-slate-300 hover:bg-slate-800">
+                <span>🤖</span><span>Club Bots</span>
+            </button>
+            <button data-tab="lobby" class="nav-tab py-2 px-1.5 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1 text-slate-300 hover:bg-slate-800">
+                <span>🌐</span><span>Online Lobby</span>
+            </button>
+            <button data-tab="tools" class="nav-tab py-2 px-1.5 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1 text-slate-300 hover:bg-slate-800">
+                <span>⏱️</span><span>3-Boards</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-sm ml-auto pointer-events-none"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: ROUND-ROBIN STANDINGS & CROSS-TABLE                -->
+        <!-- ========================================================= -->
+        <section id="tab-standings" class="tab-panel space-y-4">
+
+            <!-- Smart Quick-Result Bar -->
+            <div class="esports-card rounded-2xl p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-black text-white flex items-center gap-1.5">
+                            ⚡ Quick Match Result Recorder
+                        </h2>
+                        <p class="text-[11px] text-slate-400">Type <span class="text-emerald-400 font-semibold">"Ogaufi beat Kaelo"</span> or <span class="text-amber-300 font-semibold">"Katlo drew with Saifullah"</span> to update Elo (K=24) & table.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="copyWhatsappBtn" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow cursor-pointer">
+                            <span>📋</span><span>Copy WhatsApp Standings</span>
+                        </button>
+                        <button id="toggleSampleBtn" class="btn-press bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold px-2.5 py-2 rounded-xl cursor-pointer" title="Load sample club results for screenshot preview">
+                            Preview Stats
+                        </button>
+                        <button id="resetSeasonBtn" class="btn-press bg-slate-900 hover:bg-red-950/80 text-slate-400 hover:text-red-400 border border-slate-800 text-xs font-bold px-2.5 py-2 rounded-xl cursor-pointer">
+                            Reset to Fresh Season
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Natural Language Input -->
+                <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                    <input id="nlpInput" type="text" placeholder='e.g. "Ogaufi beat Kaelo" or "Katlo drew with Saifullah"...' class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+                    <button id="nlpRecordBtn" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow cursor-pointer">
+                        Record Result
+                    </button>
+                </div>
+
+                <!-- Dropdown Recorder -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2.5 border-t border-slate-800/80 items-center">
+                    <select id="ddWhite" class="sm:col-span-4 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-slate-200"></select>
+                    <select id="ddResult" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-extrabold text-emerald-400">
+                        <option value="W">White Wins (1 - 0)</option>
+                        <option value="D">Draw (½ - ½)</option>
+                        <option value="B">Black Wins (0 - 1)</option>
+                    </select>
+                    <select id="ddBlack" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-slate-200"></select>
+                    <button id="ddRecordBtn" class="sm:col-span-2 btn-press bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs py-2 px-3 rounded-xl border border-slate-700 cursor-pointer">
+                        Add Match
+                    </button>
+                </div>
+            </div>
+
+            <!-- Standings Table & Recent Matches Ticker -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Leaderboard (8 cols) -->
+                <div class="lg:col-span-8 esports-card rounded-2xl overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+                        <h3 class="text-sm sm:text-base font-black text-white">🏆 Deep Thinkers Live Standings</h3>
+                        <span class="text-[11px] text-emerald-400 font-bold">Season 1 • 14 Members</span>
+                    </div>
+                    <div class="overflow-x-auto custom-scroll">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-950 text-slate-400 text-[10px] uppercase tracking-wider border-b border-slate-800">
+                                    <th class="py-2.5 px-3">#</th>
+                                    <th class="py-2.5 px-3">Player & Badges</th>
+                                    <th class="py-2.5 px-2 text-center">P</th>
+                                    <th class="py-2.5 px-2 text-center text-emerald-400">W</th>
+                                    <th class="py-2.5 px-2 text-center">D</th>
+                                    <th class="py-2.5 px-2 text-center text-red-400">L</th>
+                                    <th class="py-2.5 px-3 text-center text-amber-400 font-black">Pts</th>
+                                    <th class="py-2.5 px-3 text-right">Elo</th>
+                                    <th class="py-2.5 px-3 text-center text-cyan-400">!!</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboardBody" class="divide-y divide-slate-800/60"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Recent Matches Ticker (4 cols) -->
+                <div class="lg:col-span-4 esports-card rounded-2xl flex flex-col overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+                        <h3 class="text-sm font-black text-white">📡 Recent Matches Ticker</h3>
+                        <span id="matchCountPill" class="mono text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">0 played</span>
+                    </div>
+                    <div id="recentMatchesList" class="p-3 space-y-2 max-h-[430px] overflow-y-auto custom-scroll text-xs"></div>
+                </div>
+            </div>
+
+            <!-- 14x14 Round-Robin Cross-Table -->
+            <div class="esports-card rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-white">📊 Official 14×14 Round-Robin Cross-Table</h3>
+                        <p class="text-[11px] text-slate-400">Row vs Column: <span class="text-emerald-400 font-bold">1</span> = Win • <span class="text-amber-300 font-bold">½</span> = Draw • <span class="text-red-400 font-bold">0</span> = Loss • <span class="text-slate-500">·</span> = Unplayed</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scroll">
+                    <table id="crossTableEl" class="rr-table w-full text-center border-collapse text-[11px] mono"></table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: CUSTOM CLUB BOTS & BRILLIANT MOVE ENGINE           -->
+        <!-- ========================================================= -->
+        <section id="tab-bots" class="tab-panel hidden space-y-4">
+
+            <!-- Bot Roster Selector -->
+            <div class="esports-card rounded-2xl p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-black text-white">🤖 Deep Thinkers Custom Bot Arena</h2>
+                        <p class="text-[11px] text-slate-400">Challenge club AI personalities. Tactical sacrifices trigger glowing <span class="text-cyan-400 font-extrabold">!! Brilliant Moves</span>!</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="botSideSelect" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white">
+                            <option value="w">Play White</option>
+                            <option value="b">Play Black</option>
+                        </select>
+                        <button id="botRestartBtn" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-3.5 py-1.5 rounded-xl cursor-pointer">
+                            New Game
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bot Cards Grid -->
+                <div id="botRosterGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-52 overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+
+            <!-- Interactive Board + Eval Bar + Move Log -->
+            <div class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4">
+
+                <!-- Board Column -->
+                <div class="w-full max-w-[465px] space-y-2.5">
+                    <!-- Active Bot Persona Banner -->
+                    <div class="esports-card rounded-2xl p-3 flex items-center gap-3 border-emerald-500/30">
+                        <div id="activeBotAvatar" class="w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 border-emerald-400/60 bg-slate-950"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5 truncate">
+                                    <span id="activeBotTitle" class="font-black text-sm sm:text-base text-white truncate">Dicktator Bot</span>
+                                    <span id="activeBotEloBadge" class="mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40">2250</span>
+                                </div>
+                                <span id="botCalcBadge" class="hidden text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 animate-pulse">Thinking...</span>
+                            </div>
+                            <p id="activeBotTrashTalk" class="text-xs text-slate-300 italic mt-1 line-clamp-2">"Surrender your pieces immediately. Under my regime, blunders are punishable by checkmate."</p>
+                        </div>
+                    </div>
+
+                    <!-- Move Classification Status Strip -->
+                    <div class="bg-slate-900/95 border border-slate-800 px-3.5 py-2 rounded-xl flex items-center justify-between text-xs">
+                        <span id="moveClassText" class="font-bold text-slate-300">Tap a piece to make your opening move</span>
+                        <span id="evalNumericPill" class="mono font-extrabold px-2 py-0.5 rounded bg-slate-950 text-emerald-400 border border-slate-800">0.0</span>
+                    </div>
+
+                    <!-- Checkmate / Game Over Banner -->
+                    <div id="botEndBanner" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-black border text-center"></div>
+
+                    <!-- Board + Vertical Eval Bar -->
+                    <div class="flex items-stretch gap-2">
+                        <div class="eval-bar-track shrink-0 my-0.5" title="Position Evaluation">
+                            <div id="evalBarFill" class="eval-bar-fill" style="height: 50%;"></div>
+                        </div>
+                        <div id="botBoardContainer" class="board-shell rounded-xl overflow-hidden bg-slate-900 relative flex-1">
+                            <div id="botBoardGrid" class="chess-grid"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Player Bar -->
+                    <div class="esports-card px-3.5 py-2 rounded-xl flex items-center justify-between">
+                        <div>
+                            <div id="humanPlayerLabel" class="text-xs sm:text-sm font-extrabold text-white">Ogaufi (You)</div>
+                            <div id="capturedPiecesRow" class="text-xs text-emerald-300 min-h-[16px] tracking-tight"></div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="botUndoBtn" class="btn-press bg-slate-800 hover:bg-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg text-slate-200 cursor-pointer">Undo</button>
+                            <button id="botFlipBtn" class="btn-press bg-slate-800 hover:bg-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg text-slate-200 cursor-pointer">Flip</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Move History & Badges -->
+                <div class="w-full max-w-[465px] lg:w-80 esports-card rounded-2xl overflow-hidden flex flex-col">
+                    <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/50">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-black uppercase tracking-wider text-slate-400">Move Analysis</h3>
+                            <span id="sessionBrilliantsPill" class="text-[11px] font-extrabold text-cyan-400">0 !! Brilliants</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-2 text-[10px] font-bold">
+                            <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">!! Brilliant</span>
+                            <span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">! Great</span>
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">★ Best</span>
+                            <span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300">? Mistake</span>
+                            <span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">?? Blunder</span>
+                        </div>
+                    </div>
+                    <div id="botMoveLog" class="p-2.5 h-64 lg:h-80 overflow-y-auto custom-scroll text-xs mono">
+                        <div class="text-slate-500 font-sans text-center py-8">No moves played yet.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: ONLINE LOBBY & ROOM SIMULATOR                      -->
+        <!-- ========================================================= -->
+        <section id="tab-lobby" class="tab-panel hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Create / Join Room Card (5 cols) -->
+                <div class="lg:col-span-5 esports-card rounded-2xl p-5 space-y-4">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">Club Matchmaking</span>
+                        <h2 class="text-lg font-black text-white mt-1">Create or Join Club Room</h2>
+                        <p class="text-xs text-slate-400">Generate a 4-letter club code to challenge another Deep Thinkers member or spectate live club games.</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <div class="text-[11px] text-slate-400">Active Club Identity</div>
+                                <div id="lobbyIdentityName" class="text-sm font-black text-emerald-400">Ogaufi</div>
+                            </div>
+                            <span class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-800">Verified Member</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Time Control</label>
+                            <select id="lobbyTimeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-white">
+                                <option value="3+2 Blitz">3+2 Blitz</option>
+                                <option value="5+0 Blitz" selected>5+0 Blitz</option>
+                                <option value="10+0 Rapid">10+0 Rapid</option>
+                            </select>
+                        </div>
+
+                        <button id="createLobbyRoomBtn" class="w-full btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg cursor-pointer">
+                            + Generate 4-Letter Room Code
+                        </button>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800">
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Enter Room Code</label>
+                        <div class="flex gap-2">
+                            <input id="lobbyCodeInput" type="text" maxlength="4" placeholder="DT42" class="flex-1 uppercase mono bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-black text-emerald-400 placeholder-slate-600 focus:outline-none focus:border-emerald-400">
+                            <button id="joinLobbyCodeBtn" class="btn-press bg-slate-800 hover:bg-slate-700 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-700 cursor-pointer">
+                                Join Room
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Active Club Rooms (7 cols) -->
+                <div class="lg:col-span-7 esports-card rounded-2xl p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-base font-black text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>Active Club Rooms</span>
+                        </h3>
+                        <span class="text-[11px] text-slate-400">Tap Join Seat or Spectate</span>
+                    </div>
+                    <div id="lobbyRoomsContainer" class="space-y-2.5 flex-1 overflow-y-auto custom-scroll max-h-[390px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: 3-BOARD ROTATION & TOUCH CHESS CLOCK               -->
+        <!-- ========================================================= -->
+        <section id="tab-tools" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+            <!-- 3-Board Rotation Generator (6 cols) -->
+            <div class="lg:col-span-6 esports-card rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">♟️ 3-Board Club Rotation</h2>
+                        <p class="text-xs text-slate-400">Assigns 6 players to Boards 1–3 and queues the remaining 8 members.</p>
+                    </div>
+                    <button id="nextRotationBtn" class="btn-press bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl cursor-pointer shrink-0">
+                        Next Round Rotation
+                    </button>
+                </div>
+
+                <div id="threeBoardsList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Two-Player Touch Chess Clock (6 cols) -->
+            <div class="lg:col-span-6 esports-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">⏱️ Tournament Touch Clock</h2>
+                        <p class="text-xs text-slate-400">Place phone next to the board and tap your side after each move.</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button class="preset-clock-btn btn-press bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-2.5 py-1.5 rounded-lg text-emerald-400 border border-slate-700 cursor-pointer" data-mins="3" data-inc="2">3+2 Blitz</button>
+                        <button class="preset-clock-btn btn-press bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-2.5 py-1.5 rounded-lg text-emerald-400 border border-slate-700 cursor-pointer" data-mins="5" data-inc="0">5+0 Blitz</button>
+                        <button class="preset-clock-btn btn-press bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-2.5 py-1.5 rounded-lg text-emerald-400 border border-slate-700 cursor-pointer" data-mins="10" data-inc="0">10+0 Rapid</button>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <!-- Top Player Clock (Inverted for face-to-face table play) -->
+                    <button id="clockTopBtn" class="w-full btn-press h-32 rounded-2xl bg-slate-950 border-2 border-slate-800 flex flex-col items-center justify-center rotate-180 cursor-pointer transition-colors">
+                        <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">Black Player</span>
+                        <span id="clockTopDisplay" class="mono text-4xl sm:text-5xl font-black text-slate-200 mt-1">05:00</span>
+                    </button>
+
+                    <!-- Controls -->
+                    <div class="flex items-center justify-center gap-3">
+                        <button id="clockPauseBtn" class="btn-press bg-slate-800 hover:bg-slate-700 text-xs font-extrabold px-4 py-2 rounded-xl text-white border border-slate-700 cursor-pointer">Pause</button>
+                        <button id="clockResetBtn" class="btn-press bg-slate-900 hover:bg-slate-800 text-xs font-bold px-4 py-2 rounded-xl text-slate-400 border border-slate-800 cursor-pointer">Reset</button>
+                    </div>
+
+                    <!-- Bottom Player Clock -->
+                    <button id="clockBottomBtn" class="w-full btn-press h-32 rounded-2xl bg-slate-950 border-2 border-slate-800 flex flex-col items-center justify-center cursor-pointer transition-colors">
+                        <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">White Player (Tap to Start)</span>
+                        <span id="clockBottomDisplay" class="mono text-4xl sm:text-5xl font-black text-white mt-1">05:00</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pawn Promotion Modal -->
+    <div id="promoModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 max-w-xs w-full shadow-2xl text-center">
+            <h3 class="text-base font-black text-white mb-1">Pawn Promotion</h3>
+            <p class="text-xs text-slate-400 mb-4">Choose your promoted piece</p>
+            <div id="promoChoices" class="grid grid-cols-4 gap-2"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO API SOUND EFFECTS (ZERO URLS)
+        // ==========================================
+        let audioCtx = null;
+        function playChessSound(type) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'move') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                    osc.start(now); osc.stop(now + 0.07);
+                } else if (type === 'capture') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.11);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+                    osc.start(now); osc.stop(now + 0.11);
+                } else if (type === 'brilliant') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now);
+                    osc.frequency.setValueAtTime(880, now + 0.09);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.start(now); osc.stop(now + 0.28);
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. CLUB ROSTER & CUSTOM BOTS
+        // ==========================================
+        const CLUB_MEMBERS = [
+            "Ogaufi", "Katlo", "Kevin", "Kaelo", "Miles", "Saifullah", "Candice",
+            "James", "Loago", "Agape", "Yowa", "Botlhale", "Sesha", "Mcmoses"
+        ];
+
+        const CUSTOM_AVATARS = {
+            dicktator: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#1e293b"/><circle cx="50" cy="54" r="24" fill="#6d4c3d"/><path d="M22 88 C22 72 78 72 78 88 L85 100 L15 100 Z" fill="#064e3b"/><polygon points="50,74 46,96 54,96" fill="#060b13"/><rect x="55" y="80" width="16" height="4" fill="#eab308"/><rect x="55" y="85" width="16" height="4" fill="#ef4444"/><circle cx="32" cy="84" r="4" fill="#facc15"/><path d="M20 34 Q50 18 80 34 L74 42 L26 42 Z" fill="#064e3b" stroke="#facc15" stroke-width="1.5"/><rect x="24" y="38" width="52" height="5" fill="#060b13"/><polygon points="50,23 53,30 47,30" fill="#facc15"/><circle cx="42" cy="51" r="2.5" fill="#060b13"/><circle cx="58" cy="51" r="2.5" fill="#060b13"/><path d="M44 63 Q50 61 56 63" stroke="#060b13" stroke-width="2.5" fill="none"/></svg>`,
+            ogaufi: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#0f172a"/><ellipse cx="50" cy="48" rx="40" ry="36" fill="#6d4c3d"/><ellipse cx="29" cy="42" rx="12" ry="10" fill="#060b13"/><circle cx="31" cy="41" r="4" fill="#34d399"/><ellipse cx="71" cy="42" rx="12" ry="10" fill="#060b13"/><circle cx="69" cy="41" r="4" fill="#34d399"/><path d="M26 68 Q50 82 74 68" stroke="#f8fafc" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M12 92 Q50 80 88 92 L95 100 L5 100 Z" fill="#10b981"/></svg>`,
+            kaelo: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#060b13"/><circle cx="50" cy="56" r="26" fill="#4a3228"/><path d="M36 42 L64 42 L58 64 L42 64 Z" fill="#f59e0b" opacity="0.65"/><path d="M8 38 Q50 26 92 38 L84 44 Q50 35 16 44 Z" fill="#1e293b"/><path d="M24 34 Q50 12 76 34 Z" fill="#0f172a"/><circle cx="40" cy="52" r="2.8" fill="#fef08a"/><circle cx="60" cy="52" r="2.8" fill="#fef08a"/><ellipse cx="50" cy="69" rx="9" ry="4.5" fill="#7c4a3a"/></svg>`,
+            chudbot: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#1e293b"/><circle cx="50" cy="58" r="28" fill="#f1c29b"/><path d="M24 62 Q50 92 76 62 Q72 86 50 86 Q28 86 24 62 Z" fill="#5c4033"/><path d="M14 38 Q50 28 86 38 L80 42 Q50 34 20 42 Z" fill="#060b13"/><path d="M28 36 L34 16 L66 16 L72 36 Z" fill="#111827"/><rect x="29" y="31" width="42" height="4" fill="#374151"/><circle cx="41" cy="50" r="2.2" fill="#060b13"/><circle cx="59" cy="50" r="2.2" fill="#060b13"/><path d="M41 64 Q50 70 59 64" stroke="#ffffff" stroke-width="2.5" fill="none"/></svg>`
+        };
+
+        function makeInitialAvatar(name, hex) {
+            return `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="${hex}"/><circle cx="50" cy="50" r="35" fill="rgba(0,0,0,0.22)"/><text x="50" y="59" font-family="Inter,sans-serif" font-weight="900" font-size="30" fill="#ffffff" text-anchor="middle">${name.slice(0,2).toUpperCase()}</text></svg>`;
+        }
+
+        const BOTS = [
+            { id: "dicktator", name: "Dicktator Bot", role: "Based on Katlo • Boss", elo: 2250, depth: 3, blunder: 0.0, avatar: CUSTOM_AVATARS.dicktator, badge: "bg-red-500/20 text-red-400 border-red-500/40", quotes: ["Surrender your pieces immediately. Under my regime, blunders are punishable by checkmate.", "Your center control is weak. I am annexing e4 and d5 by force.", "A brilliant move? Cute. Now watch total tactical domination."] },
+            { id: "ogaufi", name: "Ogaufi Bot", role: "King's Fianchetto Specialist", elo: 1450, depth: 2, blunder: 0.10, avatar: CUSTOM_AVATARS.ogaufi, badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40", quotes: ["Fianchetto bishop locked and loaded on g2!", "Hold up, let me log this W in the Round-Robin cross-table.", "Play a !! Brilliant move if you dare!"] },
+            { id: "kaelo", name: "Kaelo Bot", role: "Tactical Attacker", elo: 1350, depth: 2, blunder: 0.15, avatar: CUSTOM_AVATARS.kaelo, badge: "bg-amber-500/20 text-amber-300 border-amber-500/40", quotes: ["You won't see the tactical strike coming from the shadows...", "Keep pushing pawns, my bishops are eyeing your king.", "Sharp move! Let's calculate."] },
+            { id: "chudbot", name: "Chudbot", role: "Fedora Grandmaster", elo: 800, depth: 1, blunder: 0.55, avatar: CUSTOM_AVATARS.chudbot, badge: "bg-slate-700 text-slate-300 border-slate-600", quotes: ["*Tips fedora* M'lady, I actually meant to hang my Queen for positional harmony.", "Heh, nothing personal kid, my 4000 IQ gambit is simply beyond your comprehension.", "Actually, according to obscure 19th-century theory, I am winning here."] },
+            { id: "saifullah", name: "Saifullah Bot", role: "Tactical Trickster", elo: 1380, depth: 2, blunder: 0.16, avatar: makeInitialAvatar("Saifullah", "#059669"), badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30", quotes: ["Watch out for discovered checks!", "Clean calculation."] },
+            { id: "kevin", name: "Kevin Bot", role: "Solid Positional", elo: 1320, depth: 2, blunder: 0.18, avatar: makeInitialAvatar("Kevin", "#0284c7"), badge: "bg-sky-500/20 text-sky-300 border-sky-500/30", quotes: ["Steady development wins games.", "Let's trade down to an endgame."] },
+            { id: "candice", name: "Candice Bot", role: "Endgame Grinder", elo: 1290, depth: 2, blunder: 0.20, avatar: makeInitialAvatar("Candice", "#db2777"), badge: "bg-pink-500/20 text-pink-300 border-pink-500/30", quotes: ["Every pawn counts in the endgame!", "Good try, my king is active."] },
+            { id: "miles", name: "Miles Bot", role: "Aggressive Gambiteer", elo: 1260, depth: 2, blunder: 0.22, avatar: makeInitialAvatar("Miles", "#7c3aed"), badge: "bg-violet-500/20 text-violet-300 border-violet-500/30", quotes: ["Attack first, ask questions later!", "Open files are everything."] },
+            { id: "botlhale", name: "Botlhale Bot", role: "Strategic Planner", elo: 1220, depth: 1, blunder: 0.24, avatar: makeInitialAvatar("Botlhale", "#4f46e5"), badge: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30", quotes: ["Control the center, control the board.", "Solid move."] },
+            { id: "james", name: "James Bot", role: "Flank Specialist", elo: 1180, depth: 1, blunder: 0.26, avatar: makeInitialAvatar("James", "#d97706"), badge: "bg-amber-500/20 text-amber-300 border-amber-500/30", quotes: ["Watch the long diagonals!", "Keep it sharp."] },
+            { id: "loago", name: "Loago Bot", role: "Knight Outpost Ace", elo: 1150, depth: 1, blunder: 0.28, avatar: makeInitialAvatar("Loago", "#2563eb"), badge: "bg-blue-500/20 text-blue-300 border-blue-500/30", quotes: ["Knights are trickier than bishops!", "Watch those forks."] },
+            { id: "agape", name: "Agape Bot", role: "Calm Defender", elo: 1120, depth: 1, blunder: 0.30, avatar: makeInitialAvatar("Agape", "#0d9488"), badge: "bg-teal-500/20 text-teal-300 border-teal-500/30", quotes: ["Strong defense creates counterplay.", "Stay patient."] },
+            { id: "mcmoses", name: "Mcmoses Bot", role: "Heavy Piece Attacker", elo: 1100, depth: 1, blunder: 0.30, avatar: makeInitialAvatar("Mcmoses", "#16a34a"), badge: "bg-green-500/20 text-green-300 border-green-500/30", quotes: ["Doubling rooks on the 7th rank!", "Bring out the Queen!"] },
+            { id: "yowa", name: "Yowa Bot", role: "Speed Blitz Stylist", elo: 1080, depth: 1, blunder: 0.32, avatar: makeInitialAvatar("Yowa", "#e11d48"), badge: "bg-rose-500/20 text-rose-300 border-rose-500/30", quotes: ["Too slow! Keep up the tempo!", "Chaos on the board!"] },
+            { id: "sesha", name: "Sesha Bot", role: "Creative Tactician", elo: 1040, depth: 1, blunder: 0.35, avatar: makeInitialAvatar("Sesha", "#9333ea"), badge: "bg-purple-500/20 text-purple-300 border-purple-500/30", quotes: ["Let's try something creative!", "Did you spot that pin?"] }
+        ];
+
+        // ==========================================
+        // 3. CLUB TOURNAMENT & ELO STATE (LOCALSTORAGE)
+        // ==========================================
+        const STORAGE_KEY = 'deep_thinkers_club_v2';
+        let activeMember = "Ogaufi";
+        let clubState = { members: {}, matches: [] };
+
+        function getFreshSeasonData() {
+            const members = {};
+            CLUB_MEMBERS.forEach(m => {
+                members[m] = { elo: 1000, wins: 0, draws: 0, losses: 0, brilliants: 0, streak: 0 };
+            });
+            return { members, matches: [] };
+        }
+
+        function getSampleScreenshotData() {
+            const data = getFreshSeasonData();
+            const sampleGames = [
+                { white: "Katlo", black: "Kevin", res: "W", bril: "Katlo" },
+                { white: "Ogaufi", black: "Kaelo", res: "W", bril: "Ogaufi" },
+                { white: "Saifullah", black: "Miles", res: "W", bril: null },
+                { white: "Katlo", black: "Ogaufi", res: "D", bril: "Ogaufi" },
+                { white: "Candice", black: "James", res: "W", bril: null },
+                { white: "Ogaufi", black: "Saifullah", res: "W", bril: "Ogaufi" },
+                { white: "Katlo", black: "Kaelo", res: "W", bril: "Katlo" },
+                { white: "Botlhale", black: "Loago", res: "W", bril: null }
+            ];
+            sampleGames.forEach((g, idx) => {
+                applyMatchToData(data, g.white, g.black, g.res, "Club OTB", `15:${10 + idx * 4}`);
+                if (g.bril) data.members[g.bril].brilliants += 1;
+            });
+            return data;
+        }
+
+        function loadClubState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.members) {
+                        CLUB_MEMBERS.forEach(m => {
+                            if (!parsed.members[m]) parsed.members[m] = { elo: 1000, wins: 0, draws: 0, losses: 0, brilliants: 0, streak: 0 };
+                        });
+                        clubState = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            // Preload sample matches on first launch so screenshots immediately look rich & active!
+            clubState = getSampleScreenshotData();
+            saveClubState();
+        }
+
+        function saveClubState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(clubState)); } catch (e) {}
+            renderStandingsTab();
+            renderThreeBoards();
+        }
+
+        function applyMatchToData(targetData, white, black, outcome, source = "Club OTB", timeStr = null) {
+            const w = targetData.members[white];
+            const b = targetData.members[black];
+            if (!w || !b || white === black) return false;
+
+            const K = 24;
+            const expW = 1 / (1 + Math.pow(10, (b.elo - w.elo) / 400));
+            const expB = 1 - expW;
+
+            let scoreW = 0.5, resultLabel = "½ - ½";
+            if (outcome === 'W') {
+                scoreW = 1; resultLabel = "1 - 0";
+                w.wins++; w.streak = (w.streak || 0) + 1;
+                b.losses++; b.streak = 0;
+            } else if (outcome === 'B') {
+                scoreW = 0; resultLabel = "0 - 1";
+                b.wins++; b.streak = (b.streak || 0) + 1;
+                w.losses++; w.streak = 0;
+            } else {
+                w.draws++; w.streak = 0;
+                b.draws++; b.streak = 0;
+            }
+
+            const deltaW = Math.round(K * (scoreW - expW));
+            const deltaB = Math.round(K * ((1 - scoreW) - expB));
+            w.elo += deltaW;
+            b.elo += deltaB;
+
+            targetData.matches.unshift({
+                white, black, outcome, resultLabel, deltaW, deltaB, source,
+                time: timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            return { deltaW, deltaB };
+        }
+
+        function recordMatch(white, black, outcome, source = "Club OTB") {
+            if (white === black) {
+                showToast("Pick two different club members!", "error");
+                return;
+            }
+            const res = applyMatchToData(clubState, white, black, outcome, source);
+            if (!res) return;
+            saveClubState();
+            const msg = outcome === 'W'
+                ? `${white} beat ${black} (${res.deltaW >= 0 ? '+' : ''}${res.deltaW} Elo)`
+                : outcome === 'B'
+                    ? `${black} beat ${white} (${res.deltaB >= 0 ? '+' : ''}${res.deltaB} Elo)`
+                    : `${white} drew with ${black}`;
+            showToast(msg, "success");
+        }
+
+        function parseNaturalResult(input) {
+            const text = input.trim();
+            if (!text) return;
+            const lower = text.toLowerCase();
+            const found = [];
+            CLUB_MEMBERS.forEach(name => {
+                const idx = lower.indexOf(name.toLowerCase());
+                if (idx !== -1) found.push({ name, idx });
+            });
+            found.sort((a, b) => a.idx - b.idx);
+
+            if (found.length < 2) {
+                showToast('Mention two members, e.g. "Ogaufi beat Kaelo"', "error");
+                return;
+            }
+
+            const p1 = found[0].name;
+            const p2 = found[1].name;
+            const isDraw = /\b(drew|draw|tied|tie)\b/i.test(lower);
+            const isLoss = /\b(lost to|lost against|beaten by|defeated by)\b/i.test(lower);
+
+            if (isDraw) recordMatch(p1, p2, 'D', "Quick Bar");
+            else if (isLoss) recordMatch(p1, p2, 'B', "Quick Bar");
+            else recordMatch(p1, p2, 'W', "Quick Bar");
+
+            document.getElementById('nlpInput').value = '';
+        }
+
+        function renderStandingsTab() {
+            const tbody = document.getElementById('leaderboardBody');
+            const ranked = CLUB_MEMBERS.map(name => {
+                const s = clubState.members[name];
+                const played = s.wins + s.draws + s.losses;
+                const pts = s.wins + s.draws * 0.5;
+                return { name, ...s, played, pts };
+            }).sort((a, b) => (b.pts - a.pts) || (b.elo - a.elo) || (b.wins - a.wins));
+
+            tbody.innerHTML = ranked.map((p, idx) => {
+                const rankIcon = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+                const badges = [];
+                if (p.streak >= 2) badges.push(`<span class="px-1.5 py-0.2 rounded bg-orange-500/20 text-orange-300 text-[10px] font-bold">🔥 ${p.streak}W</span>`);
+                if (p.played >= 2 && p.losses === 0) badges.push(`<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">🛡️ Unbeaten</span>`);
+                if (p.brilliants > 0) badges.push(`<span class="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold">!! x${p.brilliants}</span>`);
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition-colors ${p.name === activeMember ? 'bg-emerald-500/10' : ''}">
+                        <td class="py-2.5 px-3 font-black text-slate-300">${rankIcon}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-extrabold text-white">${p.name}</span>
+                                ${badges.join('')}
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-2 text-center text-slate-400 mono">${p.played}</td>
+                        <td class="py-2.5 px-2 text-center text-emerald-400 font-bold mono">${p.wins}</td>
+                        <td class="py-2.5 px-2 text-center text-slate-300 mono">${p.draws}</td>
+                        <td class="py-2.5 px-2 text-center text-red-400 mono">${p.losses}</td>
+                        <td class="py-2.5 px-3 text-center font-black text-amber-400 mono text-sm">${p.pts}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold text-slate-100 mono">${p.elo}</td>
+                        <td class="py-2.5 px-3 text-center font-black text-cyan-400 mono">${p.brilliants || 0}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Recent Matches Ticker
+            const ticker = document.getElementById('recentMatchesList');
+            document.getElementById('matchCountPill').textContent = `${clubState.matches.length} played`;
+            if (clubState.matches.length === 0) {
+                ticker.innerHTML = `<div class="text-slate-500 text-center py-8">No matches logged yet. Record one above!</div>`;
+            } else {
+                ticker.innerHTML = clubState.matches.slice(0, 18).map(m => {
+                    const headline = m.outcome === 'W'
+                        ? `<span class="text-emerald-400 font-extrabold">${m.white}</span> def. <span class="text-slate-200 font-bold">${m.black}</span>`
+                        : m.outcome === 'B'
+                            ? `<span class="text-emerald-400 font-extrabold">${m.black}</span> def. <span class="text-slate-200 font-bold">${m.white}</span>`
+                            : `<span class="text-amber-300 font-extrabold">${m.white}</span> drew <span class="text-amber-300 font-extrabold">${m.black}</span>`;
+                    return `
+                        <div class="bg-slate-950/90 border border-slate-800/80 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-xs">${headline}</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">${m.source} • ${m.time}</div>
+                            </div>
+                            <span class="mono text-[11px] font-black px-2 py-0.5 rounded bg-slate-900 text-emerald-300 border border-slate-800">${m.resultLabel}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 14x14 Cross-Table
+            const h2h = {};
+            CLUB_MEMBERS.forEach(a => h2h[a] = {});
+            clubState.matches.forEach(m => {
+                if (!h2h[m.white] || !h2h[m.black]) return;
+                if (m.outcome === 'W') { h2h[m.white][m.black] = '1'; h2h[m.black][m.white] = '0'; }
+                else if (m.outcome === 'B') { h2h[m.white][m.black] = '0'; h2h[m.black][m.white] = '1'; }
+                else { h2h[m.white][m.black] = '½'; h2h[m.black][m.white] = '½'; }
+            });
+
+            let matrixHtml = `<thead><tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <th class="py-2 px-2.5 text-left font-sans font-extrabold text-white">Member</th>`;
+            CLUB_MEMBERS.forEach(m => { matrixHtml += `<th class="py-2 px-1.5 font-extrabold">${m.slice(0, 3)}</th>`; });
+            matrixHtml += `</tr></thead><tbody class="divide-y divide-slate-800/60">`;
+
+            CLUB_MEMBERS.forEach(rName => {
+                matrixHtml += `<tr><td class="py-2 px-2.5 text-left font-sans font-bold text-slate-200 border-r border-slate-800">${rName}</td>`;
+                CLUB_MEMBERS.forEach(cName => {
+                    if (rName === cName) {
+                        matrixHtml += `<td class="py-2 px-1.5 bg-slate-950 text-slate-700">■</td>`;
+                    } else {
+                        const cell = h2h[rName][cName];
+                        if (cell === '1') matrixHtml += `<td class="py-2 px-1.5 bg-emerald-500/20 text-emerald-300 font-black">1</td>`;
+                        else if (cell === '0') matrixHtml += `<td class="py-2 px-1.5 bg-red-500/15 text-red-400 font-bold">0</td>`;
+                        else if (cell === '½') matrixHtml += `<td class="py-2 px-1.5 bg-amber-500/15 text-amber-300 font-bold">½</td>`;
+                        else matrixHtml += `<td class="py-2 px-1.5 text-slate-600">·</td>`;
+                    }
+                });
+                matrixHtml += `</tr>`;
+            });
+            matrixHtml += `</tbody>`;
+            document.getElementById('crossTableEl').innerHTML = matrixHtml;
+        }
+
+        // ==========================================
+        // 4. COMPLETE CHESS RULES & BOT ENGINE
+        // ==========================================
+        const PIECE_SVGS = {
+            wP: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#060b13" stroke-width="2" stroke-linecap="round"/></svg>`,
+            wR: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#060b13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+            wN: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#060b13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#fff"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#fff"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#060b13"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#060b13"/></g></svg>`,
+            wB: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#060b13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+            wQ: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#060b13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+            wK: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#060b13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+            bP: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#0f172a" stroke="#020617" stroke-width="2" stroke-linecap="round"/></svg>`,
+            bR: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#0f172a" fill-rule="evenodd" stroke="#020617" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-linejoin="miter"/></g></svg>`,
+            bN: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#020617" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#0f172a"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#0f172a"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#cbd5e1" stroke="#cbd5e1"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#cbd5e1" stroke="#cbd5e1"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z" fill="#94a3b8" stroke="none"/></g></svg>`,
+            bB: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#020617" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="#0f172a" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="miter"/></g></svg>`,
+            bQ: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#0f172a" fill-rule="evenodd" stroke="#020617" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g fill="#0f172a" stroke="#020617"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0" fill="none" stroke="#94a3b8" stroke-width="1.2"/></g></svg>`,
+            bK: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#020617" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#0f172a" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#0f172a"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9" stroke="#94a3b8" stroke-width="1.2"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#94a3b8" stroke-width="1.2"/></g></svg>`
+        };
+
+        const PIECE_SYMBOLS = { wP:'♙', wN:'♘', wB:'♗', wR:'♖', wQ:'♕', bP:'♟', bN:'♞', bB:'♝', bR:'♜', bQ:'♛' };
+        const PIECE_VALS = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+        const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+        const PST = {
+            P: [[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]],
+            N: [[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]],
+            B: [[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]],
+            R: [[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],
+            Q: [[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],
+            K: [[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]]
+        };
+
+        function createFreshBoard() {
+            return [
+                ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+                ['bP','bP','bP','bP','bP','bP','bP','bP'],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                ['wP','wP','wP','wP','wP','wP','wP','wP'],
+                ['wR','wN','wB','wQ','wK','wB','wN','wR']
+            ];
+        }
+
+        function cloneSim(s) {
+            return {
+                board: s.board.map(r => [...r]),
+                turn: s.turn,
+                castling: { ...s.castling },
+                enPassant: s.enPassant ? { ...s.enPassant } : null
+            };
+        }
+
+        function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+        function isSquareAttacked(b, r, c, attColor) {
+            const pRow = r + (attColor === 'w' ? 1 : -1);
+            if (inBounds(pRow, c - 1) && b[pRow][c - 1] === attColor + 'P') return true;
+            if (inBounds(pRow, c + 1) && b[pRow][c + 1] === attColor + 'P') return true;
+            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                if (inBounds(r+dr, c+dc) && b[r+dr][c+dc] === attColor + 'N') return true;
+            }
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if ((dr || dc) && inBounds(r+dr, c+dc) && b[r+dr][c+dc] === attColor + 'K') return true;
+                }
+            }
+            for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                let nr = r + dr, nc = c + dc;
+                while (inBounds(nr, nc)) {
+                    const p = b[nr][nc];
+                    if (p) { if (p === attColor + 'R' || p === attColor + 'Q') return true; break; }
+                    nr += dr; nc += dc;
+                }
+            }
+            for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+                let nr = r + dr, nc = c + dc;
+                while (inBounds(nr, nc)) {
+                    const p = b[nr][nc];
+                    if (p) { if (p === attColor + 'B' || p === attColor + 'Q') return true; break; }
+                    nr += dr; nc += dc;
+                }
+            }
+            return false;
+        }
+
+        function findKing(b, color) {
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (b[r][c] === color + 'K') return { r, c };
+                }
+            }
+            return null;
+        }
+
+        function isInCheck(b, color) {
+            const k = findKing(b, color);
+            return k ? isSquareAttacked(b, k.r, k.c, color === 'w' ? 'b' : 'w') : false;
+        }
+
+        function getPseudoMoves(sim, r, c) {
+            const b = sim.board;
+            const piece = b[r][c];
+            if (!piece) return [];
+            const color = piece[0], type = piece[1], opp = color === 'w' ? 'b' : 'w';
+            const moves = [];
+
+            if (type === 'P') {
+                const dir = color === 'w' ? -1 : 1, start = color === 'w' ? 6 : 1, promo = color === 'w' ? 0 : 7;
+                const f1 = r + dir;
+                if (inBounds(f1, c) && !b[f1][c]) {
+                    if (f1 === promo) ['Q','R','B','N'].forEach(pr => moves.push({ from:{r,c}, to:{r:f1,c}, promo:pr }));
+                    else {
+                        moves.push({ from:{r,c}, to:{r:f1,c} });
+                        if (r === start && !b[r + dir*2][c]) moves.push({ from:{r,c}, to:{r:r+dir*2,c}, isDouble:true });
+                    }
+                }
+                for (const dc of [-1, 1]) {
+                    const nc = c + dc;
+                    if (!inBounds(f1, nc)) continue;
+                    const t = b[f1][nc];
+                    if (t && t[0] === opp) {
+                        if (f1 === promo) ['Q','R','B','N'].forEach(pr => moves.push({ from:{r,c}, to:{r:f1,c:nc}, capture:t, promo:pr }));
+                        else moves.push({ from:{r,c}, to:{r:f1,c:nc}, capture:t });
+                    } else if (sim.enPassant && sim.enPassant.r === f1 && sim.enPassant.c === nc) {
+                        moves.push({ from:{r,c}, to:{r:f1,c:nc}, capture:opp+'P', isEP:true });
+                    }
+                }
+            } else if (type === 'N') {
+                for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                    const nr = r + dr, nc = c + dc;
+                    if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === opp)) moves.push({ from:{r,c}, to:{r:nr,c:nc}, capture:b[nr][nc]||null });
+                }
+            } else if (type === 'B' || type === 'R' || type === 'Q') {
+                const dirs = [];
+                if (type === 'R' || type === 'Q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+                if (type === 'B' || type === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+                for (const [dr, dc] of dirs) {
+                    let nr = r + dr, nc = c + dc;
+                    while (inBounds(nr, nc)) {
+                        const t = b[nr][nc];
+                        if (!t) moves.push({ from:{r,c}, to:{r:nr,c:nc} });
+                        else { if (t[0] === opp) moves.push({ from:{r,c}, to:{r:nr,c:nc}, capture:t }); break; }
+                        nr += dr; nc += dc;
+                    }
+                }
+            } else if (type === 'K') {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if ((dr || dc) && inBounds(r+dr, c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) {
+                            moves.push({ from:{r,c}, to:{r:r+dr,c:c+dc}, capture:b[r+dr][c+dc]||null });
+                        }
+                    }
+                }
+                const home = color === 'w' ? 7 : 0;
+                if (r === home && c === 4 && !isInCheck(b, color)) {
+                    if (sim.castling[color+'K'] && !b[home][5] && !b[home][6] && b[home][7] === color+'R' &&
+                        !isSquareAttacked(b, home, 5, opp) && !isSquareAttacked(b, home, 6, opp)) {
+                        moves.push({ from:{r,c}, to:{r:home,c:6}, castle:'K' });
+                    }
+                    if (sim.castling[color+'Q'] && !b[home][3] && !b[home][2] && !b[home][1] && b[home][0] === color+'R' &&
+                        !isSquareAttacked(b, home, 3, opp) && !isSquareAttacked(b, home, 2, opp)) {
+                        moves.push({ from:{r,c}, to:{r:home,c:2}, castle:'Q' });
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function applySimMove(sim, m) {
+            const next = cloneSim(sim);
+            const b = next.board;
+            const p = b[m.from.r][m.from.c];
+            const color = p[0], type = p[1];
+
+            b[m.from.r][m.from.c] = null;
+            b[m.to.r][m.to.c] = m.promo ? (color + m.promo) : p;
+
+            if (m.isEP) b[m.from.r][m.to.c] = null;
+            if (m.castle === 'K') { b[m.from.r][5] = color + 'R'; b[m.from.r][7] = null; }
+            if (m.castle === 'Q') { b[m.from.r][3] = color + 'R'; b[m.from.r][0] = null; }
+
+            if (type === 'K') { next.castling[color+'K'] = false; next.castling[color+'Q'] = false; }
+            if (m.from.r === 7 && m.from.c === 0) next.castling.wQ = false;
+            if (m.from.r === 7 && m.from.c === 7) next.castling.wK = false;
+            if (m.from.r === 0 && m.from.c === 0) next.castling.bQ = false;
+            if (m.from.r === 0 && m.from.c === 7) next.castling.bK = false;
+
+            next.enPassant = m.isDouble ? { r: (m.from.r + m.to.r)/2, c: m.from.c } : null;
+            next.turn = color === 'w' ? 'b' : 'w';
+            return next;
+        }
+
+        function getLegalMoves(sim, color = sim.turn) {
+            const legal = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (sim.board[r][c] && sim.board[r][c][0] === color) {
+                        for (const m of getPseudoMoves(sim, r, c)) {
+                            const after = applySimMove(sim, m);
+                            if (!isInCheck(after.board, color)) legal.push(m);
+                        }
+                    }
+                }
+            }
+            return legal;
+        }
+
+        function toSAN(sim, m, nextSim) {
+            if (m.castle === 'K') return 'O-O';
+            if (m.castle === 'Q') return 'O-O-O';
+            const p = sim.board[m.from.r][m.from.c];
+            const type = p[1];
+            const dest = FILES[m.to.c] + (8 - m.to.r);
+            let san = type === 'P'
+                ? (m.capture ? FILES[m.from.c] + 'x' : '') + dest + (m.promo ? '=' + m.promo : '')
+                : type + (m.capture ? 'x' : '') + dest;
+            if (isInCheck(nextSim.board, nextSim.turn)) {
+                san += getLegalMoves(nextSim, nextSim.turn).length === 0 ? '#' : '+';
+            }
+            return san;
+        }
+
+        function evalStatic(board) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (!p) continue;
+                    const color = p[0], type = p[1];
+                    const row = color === 'w' ? r : (7 - r);
+                    const val = PIECE_VALS[type] + PST[type][row][c];
+                    score += color === 'w' ? val : -val;
+                }
+            }
+            return score;
+        }
+
+        function minimax(sim, depth, alpha, beta, isMax) {
+            const legal = getLegalMoves(sim);
+            if (legal.length === 0) {
+                if (isInCheck(sim.board, sim.turn)) return isMax ? (-99999 - depth) : (99999 + depth);
+                return 0;
+            }
+            if (depth === 0) return evalStatic(sim.board);
+
+            legal.sort((a, b) => (b.capture ? PIECE_VALS[b.capture[1]] : 0) - (a.capture ? PIECE_VALS[a.capture[1]] : 0));
+
+            if (isMax) {
+                let best = -Infinity;
+                for (const m of legal) {
+                    const v = minimax(applySimMove(sim, m), depth - 1, alpha, beta, false);
+                    best = Math.max(best, v);
+                    alpha = Math.max(alpha, v);
+                    if (beta <= alpha) break;
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (const m of legal) {
+                    const v = minimax(applySimMove(sim, m), depth - 1, alpha, beta, true);
+                    best = Math.min(best, v);
+                    beta = Math.min(beta, v);
+                    if (beta <= alpha) break;
+                }
+                return best;
+            }
+        }
+
+        function classifyMoveQuality(prevSim, move, nextSim) {
+            const mover = prevSim.turn;
+            const opp = mover === 'w' ? 'b' : 'w';
+            const sign = mover === 'w' ? 1 : -1;
+
+            const before = evalStatic(prevSim.board) * sign;
+            const afterWhitePerspective = minimax(nextSim, 1, -Infinity, Infinity, nextSim.turn === 'w');
+            const after = afterWhitePerspective * sign;
+            const delta = after - before;
+
+            const movedPiece = prevSim.board[move.from.r][move.from.c];
+            const movedVal = PIECE_VALS[movedPiece[1]];
+            const capVal = move.capture ? PIECE_VALS[move.capture[1]] : 0;
+            const landedAttacked = isSquareAttacked(nextSim.board, move.to.r, move.to.c, opp);
+            const isSacrifice = landedAttacked && movedVal >= 300 && (movedVal - capVal >= 180);
+
+            if (isSacrifice && after >= -90 && delta >= -80) {
+                return { code: '!!', label: 'Brilliant Move!!', css: 'badge-brilliant', isBrilliant: true, whiteEval: afterWhitePerspective };
+            }
+            if (delta >= 140) {
+                return { code: '!', label: 'Great Move!', css: 'badge-great', isBrilliant: false, whiteEval: afterWhitePerspective };
+            }
+            if (delta <= -260) {
+                return { code: '??', label: 'Blunder', css: 'badge-blunder', isBrilliant: false, whiteEval: afterWhitePerspective };
+            }
+            if (delta <= -130) {
+                return { code: '?', label: 'Mistake', css: 'badge-mistake', isBrilliant: false, whiteEval: afterWhitePerspective };
+            }
+            return { code: '★', label: 'Best Move', css: 'badge-best', isBrilliant: false, whiteEval: afterWhitePerspective };
+        }
+
+        // ==========================================
+        // 5. BOT ARENA CONTROLLER
+        // ==========================================
+        let selectedBot = BOTS[0];
+        let game = null;
+
+        function renderBotGrid() {
+            const grid = document.getElementById('botRosterGrid');
+            grid.innerHTML = BOTS.map(b => {
+                const active = b.id === selectedBot.id;
+                return `
+                    <button data-bot="${b.id}" class="bot-pick btn-press p-2 rounded-xl border text-left flex items-center gap-2 cursor-pointer ${active ? 'bg-slate-800/90 border-emerald-400 shadow-lg shadow-emerald-950/50' : 'bg-slate-950/90 border-slate-800 hover:border-slate-700'}">
+                        <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-slate-700">${b.avatar}</div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-white truncate">${b.name}</div>
+                            <div class="mono text-[10px] font-bold text-emerald-400">${b.elo} Elo</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.bot-pick').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedBot = BOTS.find(x => x.id === btn.dataset.bot);
+                    renderBotGrid();
+                    initBotGame();
+                });
+            });
+        }
+
+        function initBotGame() {
+            const side = document.getElementById('botSideSelect').value;
+            game = {
+                board: createFreshBoard(),
+                turn: 'w',
+                castling: { wK: true, wQ: true, bK: true, bQ: true },
+                enPassant: null,
+                selected: null,
+                validMoves: [],
+                flipped: side === 'b',
+                humanSide: side,
+                thinking: false,
+                over: false,
+                history: [],
+                sanLog: [],
+                captured: [],
+                lastMove: null,
+                lastBadge: null,
+                sessionBrilliants: 0
+            };
+
+            document.getElementById('activeBotAvatar').innerHTML = selectedBot.avatar;
+            document.getElementById('activeBotTitle').textContent = selectedBot.name;
+            document.getElementById('activeBotEloBadge').textContent = `${selectedBot.elo} Elo`;
+            document.getElementById('activeBotEloBadge').className = `mono text-[10px] font-extrabold px-1.5 py-0.5 rounded border ${selectedBot.badge}`;
+            document.getElementById('activeBotTrashTalk').textContent = `"${selectedBot.quotes[0]}"`;
+            document.getElementById('humanPlayerLabel').textContent = `${activeMember} (You)`;
+            document.getElementById('capturedPiecesRow').textContent = '';
+            document.getElementById('botEndBanner').classList.add('hidden');
+            document.getElementById('moveClassText').textContent = 'Tap a piece to make your opening move';
+            document.getElementById('evalNumericPill').textContent = '0.0';
+            document.getElementById('evalBarFill').style.height = '50%';
+            document.getElementById('sessionBrilliantsPill').textContent = '0 !! Brilliants';
+
+            renderBoard();
+            renderBotLog();
+
+            if (game.turn !== game.humanSide) runBotTurn();
+        }
+
+        function renderBoard() {
+            const el = document.getElementById('botBoardGrid');
+            el.innerHTML = '';
+            const checkKing = isInCheck(game.board, game.turn) ? findKing(game.board, game.turn) : null;
+
+            for (let dr = 0; dr < 8; dr++) {
+                for (let dc = 0; dc < 8; dc++) {
+                    const r = game.flipped ? (7 - dr) : dr;
+                    const c = game.flipped ? (7 - dc) : dc;
+                    const isLight = (r + c) % 2 === 0;
+
+                    const sq = document.createElement('div');
+                    sq.className = `square ${isLight ? 'sq-light' : 'sq-dark'}`;
+
+                    if (game.lastMove && ((game.lastMove.from.r === r && game.lastMove.from.c === c) || (game.lastMove.to.r === r && game.lastMove.to.c === c))) {
+                        sq.classList.add(isLight ? 'sq-last-light' : 'sq-last-dark');
+                    }
+                    if (game.selected && game.selected.r === r && game.selected.c === c) sq.classList.add('sq-selected');
+                    if (checkKing && checkKing.r === r && checkKing.c === c) sq.classList.add('sq-check');
+
+                    if (dc === 0) sq.insertAdjacentHTML('beforeend', `<span class="coord-rank">${8 - r}</span>`);
+                    if (dr === 7) sq.insertAdjacentHTML('beforeend', `<span class="coord-file">${FILES[c]}</span>`);
+
+                    const piece = game.board[r][c];
+                    if (piece) sq.insertAdjacentHTML('beforeend', PIECE_SVGS[piece]);
+
+                    if (game.lastBadge && game.lastBadge.r === r && game.lastBadge.c === c) {
+                        sq.insertAdjacentHTML('beforeend', `<div class="move-badge ${game.lastBadge.css}">${game.lastBadge.code}</div>`);
+                    }
+
+                    const vm = game.validMoves.find(m => m.to.r === r && m.to.c === c);
+                    if (vm) sq.insertAdjacentHTML('beforeend', `<div class="${vm.capture ? 'valid-capture' : 'valid-dot'}"></div>`);
+
+                    sq.addEventListener('click', () => handleSquareTap(r, c));
+                    el.appendChild(sq);
+                }
+            }
+        }
+
+        function handleSquareTap(r, c) {
+            if (game.over || game.thinking || game.turn !== game.humanSide) return;
+
+            if (game.selected) {
+                const matches = game.validMoves.filter(m => m.to.r === r && m.to.c === c);
+                if (matches.length > 0) {
+                    if (matches[0].promo) {
+                        openPromoPicker(matches, (chosen) => executeMove(chosen, true));
+                    } else {
+                        executeMove(matches[0], true);
+                    }
+                    return;
+                }
+            }
+
+            const p = game.board[r][c];
+            if (p && p[0] === game.turn) {
+                game.selected = { r, c };
+                game.validMoves = getLegalMoves(game).filter(m => m.from.r === r && m.from.c === c);
+            } else {
+                game.selected = null;
+                game.validMoves = [];
+            }
+            renderBoard();
+        }
+
+        function executeMove(move, isHuman) {
+            const prev = cloneSim(game);
+            const next = applySimMove(game, move);
+            const san = toSAN(game, move, next);
+            const quality = classifyMoveQuality(prev, move, next);
+
+            game.history.push(prev);
+            game.board = next.board;
+            game.turn = next.turn;
+            game.castling = next.castling;
+            game.enPassant = next.enPassant;
+            game.lastMove = { from: move.from, to: move.to };
+            game.lastBadge = { r: move.to.r, c: move.to.c, code: quality.code, css: quality.css };
+            game.sanLog.push({ san, code: quality.code, css: quality.css });
+            game.selected = null;
+            game.validMoves = [];
+
+            if (move.capture) {
+                game.captured.push(PIECE_SYMBOLS[move.capture] || '');
+                document.getElementById('capturedPiecesRow').textContent = game.captured.join(' ');
+            }
+
+            // Update Eval Bar & Text
+            const clamped = Math.max(-900, Math.min(900, quality.whiteEval));
+            const whitePct = Math.round(50 + (clamped / 900) * 45);
+            document.getElementById('evalBarFill').style.height = `${whitePct}%`;
+            const evalStr = (quality.whiteEval / 100).toFixed(1);
+            document.getElementById('evalNumericPill').textContent = (quality.whiteEval > 0 ? '+' : '') + evalStr;
+            document.getElementById('moveClassText').innerHTML = `${isHuman ? activeMember : selectedBot.name}: <strong class="text-white">${san}</strong> (${quality.label})`;
+
+            if (isHuman && quality.isBrilliant) {
+                playChessSound('brilliant');
+                game.sessionBrilliants++;
+                document.getElementById('sessionBrilliantsPill').textContent = `${game.sessionBrilliants} !! Brilliant${game.sessionBrilliants > 1 ? 's' : ''}`;
+                const shell = document.getElementById('botBoardContainer');
+                shell.classList.remove('shake-brilliant');
+                void shell.offsetWidth;
+                shell.classList.add('shake-brilliant');
+
+                clubState.members[activeMember].brilliants = (clubState.members[activeMember].brilliants || 0) + 1;
+                saveClubState();
+                showToast(`!! BRILLIANT MOVE by ${activeMember}! (+1 !! Leaderboard Stat)`, "brilliant");
+            } else {
+                playChessSound(move.capture ? 'capture' : 'move');
+            }
+
+            const oppLegal = getLegalMoves(game);
+            if (oppLegal.length === 0) {
+                game.over = true;
+                const banner = document.getElementById('botEndBanner');
+                banner.classList.remove('hidden');
+                if (isInCheck(game.board, game.turn)) {
+                    const winner = game.turn === 'w' ? 'Black' : 'White';
+                    banner.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-black border bg-emerald-500/20 border-emerald-400/50 text-emerald-300 text-center';
+                    banner.textContent = `Checkmate! ${winner} wins!`;
+                } else {
+                    banner.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-black border bg-slate-800 border-slate-700 text-slate-300 text-center';
+                    banner.textContent = 'Draw by Stalemate!';
+                }
+            }
+
+            renderBoard();
+            renderBotLog();
+
+            if (!game.over && game.turn !== game.humanSide) runBotTurn();
+        }
+
+        function runBotTurn() {
+            game.thinking = true;
+            document.getElementById('botCalcBadge').classList.remove('hidden');
+
+            setTimeout(() => {
+                const legal = getLegalMoves(game);
+                if (legal.length === 0) {
+                    game.thinking = false;
+                    document.getElementById('botCalcBadge').classList.add('hidden');
+                    return;
+                }
+
+                let pick = legal[0];
+                if (Math.random() < selectedBot.blunder) {
+                    pick = legal[Math.floor(Math.random() * legal.length)];
+                } else {
+                    const isMax = game.turn === 'w';
+                    let bestScore = isMax ? -Infinity : Infinity;
+                    for (const m of legal) {
+                        const score = minimax(applySimMove(game, m), selectedBot.depth - 1, -Infinity, Infinity, !isMax) + (Math.random() - 0.5) * 10;
+                        if (isMax ? score > bestScore : score < bestScore) {
+                            bestScore = score;
+                            pick = m;
+                        }
+                    }
+                }
+
+                game.thinking = false;
+                document.getElementById('botCalcBadge').classList.add('hidden');
+                const quote = selectedBot.quotes[Math.floor(Math.random() * selectedBot.quotes.length)];
+                document.getElementById('activeBotTrashTalk').textContent = `"${quote}"`;
+
+                executeMove(pick, false);
+            }, 300);
+        }
+
+        function renderBotLog() {
+            const el = document.getElementById('botMoveLog');
+            if (game.sanLog.length === 0) {
+                el.innerHTML = `<div class="text-slate-500 font-sans text-center py-8">No moves played yet.</div>`;
+                return;
+            }
+            let html = '<div class="divide-y divide-slate-800/60">';
+            for (let i = 0; i < game.sanLog.length; i += 2) {
+                const w = game.sanLog[i];
+                const b = game.sanLog[i + 1];
+                html += `
+                    <div class="grid grid-cols-12 py-1.5 px-2 items-center">
+                        <span class="col-span-2 text-slate-500">${Math.floor(i/2)+1}.</span>
+                        <span class="col-span-5 font-extrabold text-white flex items-center gap-1">${w.san} <span class="text-[9px] px-1 rounded ${w.css}">${w.code}</span></span>
+                        <span class="col-span-5 font-bold text-slate-300 flex items-center gap-1">${b ? `${b.san} <span class="text-[9px] px-1 rounded ${b.css}">${b.code}</span>` : ''}</span>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            el.innerHTML = html;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        // ==========================================
+        // 6. ONLINE LOBBY SIMULATOR
+        // ==========================================
+        let lobbyRooms = [
+            { code: "DT42", host: "Katlo", guest: null, time: "5+0 Blitz", status: "Open Seat" },
+            { code: "TT09", host: "Kaelo", guest: "Saifullah", time: "10+0 Rapid", status: "Live • Move 14" },
+            { code: "GG77", host: "Candice", guest: null, time: "3+2 Blitz", status: "Open Seat" }
+        ];
+
+        function renderLobbyRooms() {
+            document.getElementById('lobbyIdentityName').textContent = activeMember;
+            const container = document.getElementById('lobbyRoomsContainer');
+            container.innerHTML = lobbyRooms.map(r => {
+                const isOpen = !r.guest;
+                return `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="mono font-black text-emerald-400 text-xs bg-slate-900 px-2 py-0.5 rounded border border-emerald-500/30">${r.code}</span>
+                                <span class="text-xs sm:text-sm font-extrabold text-white">${r.host} vs ${r.guest || 'Waiting for challenger...'}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-1">
+                                ⏱️ ${r.time} • <span class="${isOpen ? 'text-emerald-400 font-bold' : 'text-amber-300 font-semibold'}">${r.status}</span>
+                            </div>
+                        </div>
+                        <button data-code="${r.code}" class="lobby-action-btn btn-press ${isOpen ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'} font-extrabold text-xs px-3.5 py-2 rounded-xl cursor-pointer shrink-0">
+                            ${isOpen ? 'Join Seat' : 'Spectate'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.lobby-action-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const room = lobbyRooms.find(x => x.code === btn.dataset.code);
+                    if (!room) return;
+                    if (!room.guest && room.host !== activeMember) {
+                        room.guest = activeMember;
+                        room.status = "Live • Move 1";
+                        renderLobbyRooms();
+                        showToast(`Joined Room ${room.code} vs ${room.host}!`, "success");
+                    } else {
+                        showToast(`Spectating ${room.host} vs ${room.guest || 'Open'} (${room.code})`, "info");
+                    }
+                });
+            });
+        }
+
+        // ==========================================
+        // 7. 3-BOARD ROTATION & TOUCH CLOCK
+        // ==========================================
+        function renderThreeBoards() {
+            const container = document.getElementById('threeBoardsList');
+            const shuffled = [...CLUB_MEMBERS].sort(() => Math.random() - 0.5);
+            const boards = [
+                { num: 1, w: shuffled[0], b: shuffled[1] },
+                { num: 2, w: shuffled[2], b: shuffled[3] },
+                { num: 3, w: shuffled[4], b: shuffled[5] }
+            ];
+            const queue = shuffled.slice(6);
+
+            let html = boards.map(b => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 shrink-0">Board ${b.num}</span>
+                    <div class="text-xs sm:text-sm font-extrabold text-white truncate">
+                        ⬜ ${b.w} <span class="text-slate-500 mx-1">vs</span> ⬛ ${b.b}
+                    </div>
+                </div>
+            `).join('');
+
+            html += `
+                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Waiting Queue (${queue.length} Members)</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${queue.map(q => `<span class="text-xs font-semibold bg-slate-900 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-800">${q}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        let clockState = { wSec: 300, bSec: 300, inc: 0, running: null, timer: null };
+
+        function syncClockUI() {
+            const fmt = s => `${String(Math.floor(Math.max(0, s)/60)).padStart(2,'0')}:${String(Math.max(0, s)%60).padStart(2,'0')}`;
+            document.getElementById('clockBottomDisplay').textContent = fmt(clockState.wSec);
+            document.getElementById('clockTopDisplay').textContent = fmt(clockState.bSec);
+
+            const bBtn = document.getElementById('clockBottomBtn');
+            const tBtn = document.getElementById('clockTopBtn');
+            bBtn.className = `w-full btn-press h-32 rounded-2xl border-2 flex flex-col items-center justify-center cursor-pointer transition-colors ${clockState.running === 'w' ? 'bg-emerald-500/20 border-emerald-400' : 'bg-slate-950 border-slate-800'}`;
+            tBtn.className = `w-full btn-press h-32 rounded-2xl border-2 flex flex-col items-center justify-center rotate-180 cursor-pointer transition-colors ${clockState.running === 'b' ? 'bg-emerald-500/20 border-emerald-400' : 'bg-slate-950 border-slate-800'}`;
+        }
+
+        function tapClockSide(side) {
+            if (clockState.running && clockState.running !== side) return;
+            if (clockState.running === side) {
+                if (side === 'w') clockState.wSec += clockState.inc;
+                else clockState.bSec += clockState.inc;
+            }
+            clockState.running = side === 'w' ? 'b' : 'w';
+            playChessSound('move');
+            syncClockUI();
+
+            if (!clockState.timer) {
+                clockState.timer = setInterval(() => {
+                    if (!clockState.running) return;
+                    if (clockState.running === 'w') {
+                        clockState.wSec--;
+                        if (clockState.wSec <= 0) { clearInterval(clockState.timer); clockState.timer = null; showToast("White flagged on time!", "error"); }
+                    } else {
+                        clockState.bSec--;
+                        if (clockState.bSec <= 0) { clearInterval(clockState.timer); clockState.timer = null; showToast("Black flagged on time!", "error"); }
+                    }
+                    syncClockUI();
+                }, 1000);
+            }
+        }
+
+        // ==========================================
+        // 8. MODALS, TOASTS & EVENT BINDINGS
+        // ==========================================
+        function openPromoPicker(promoMoves, cb) {
+            const modal = document.getElementById('promoModal');
+            const box = document.getElementById('promoChoices');
+            box.innerHTML = '';
+            const color = promoMoves[0].from.r === 1 ? 'w' : 'b';
+            ['Q','R','B','N'].forEach(t => {
+                const m = promoMoves.find(x => x.promo === t);
+                const btn = document.createElement('button');
+                btn.className = 'btn-press bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl p-2 aspect-square flex items-center justify-center cursor-pointer';
+                btn.innerHTML = PIECE_SVGS[color + t];
+                btn.onclick = () => { modal.classList.add('hidden'); cb(m); };
+                box.appendChild(btn);
+            });
+            modal.classList.remove('hidden');
+        }
+
+        function showToast(text, type = "info") {
+            const container = document.getElementById('toastContainer');
+            const div = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-400/70 text-emerald-200',
+                error: 'bg-red-950/95 border-red-400/70 text-red-200',
+                brilliant: 'bg-cyan-950/95 border-cyan-400 text-cyan-200 shadow-[0_0_20px_rgba(34,211,238,0.45)]',
+                info: 'bg-slate-900/95 border-slate-700 text-slate-200'
+            };
+            div.className = `px-4 py-3 rounded-xl border text-xs font-extrabold shadow-2xl transition-opacity ${styles[type] || styles.info}`;
+            div.textContent = text;
+            container.appendChild(div);
+            setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 3200);
+        }
+
+        function initDropdowns() {
+            const opts = CLUB_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+            document.getElementById('activeMemberSelect').innerHTML = opts;
+            document.getElementById('ddWhite').innerHTML = opts;
+            document.getElementById('ddBlack').innerHTML = CLUB_MEMBERS.map((m, i) => `<option value="${m}" ${i === 3 ? 'selected' : ''}>${m}</option>`).join('');
+
+            document.getElementById('activeMemberSelect').addEventListener('change', e => {
+                activeMember = e.target.value;
+                document.getElementById('humanPlayerLabel').textContent = `${activeMember} (You)`;
+                document.getElementById('lobbyIdentityName').textContent = activeMember;
+                renderStandingsTab();
+            });
+        }
+
+        // Navigation Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                document.querySelectorAll('.nav-tab').forEach(b => {
+                    b.className = 'nav-tab py-2 px-1.5 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1 text-slate-300 hover:bg-slate-800';
+                });
+                btn.className = 'nav-tab py-2 px-1.5 rounded-lg text-[11px] sm:text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-950/50';
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById(`tab-${target}`).classList.remove('hidden');
+            });
+        });
+
+        // Standings Events
+        document.getElementById('nlpRecordBtn').addEventListener('click', () => parseNaturalResult(document.getElementById('nlpInput').value));
+        document.getElementById('nlpInput').addEventListener('keydown', e => { if (e.key === 'Enter') parseNaturalResult(e.target.value); });
+        document.getElementById('ddRecordBtn').addEventListener('click', () => {
+            recordMatch(document.getElementById('ddWhite').value, document.getElementById('ddBlack').value, document.getElementById('ddResult').value, "Club OTB");
+        });
+
+        document.getElementById('copyWhatsappBtn').addEventListener('click', () => {
+            const ranked = CLUB_MEMBERS.map(name => {
+                const s = clubState.members[name];
+                return { name, ...s, pts: s.wins + s.draws * 0.5 };
+            }).sort((a, b) => (b.pts - a.pts) || (b.elo - a.elo));
+
+            let msg = `♟️ *DEEP THINKERS CHESS CLUB — LIVE STANDINGS* 🏆\n_Tloga Tloga JSS • Sec: Ogaufi_\n\n`;
+            ranked.forEach((p, i) => {
+                msg += `${i + 1}. *${p.name}* — ${p.pts} pts (${p.wins}W-${p.draws}D-${p.losses}L) | Elo: ${p.elo}${p.brilliants ? ` | !!x${p.brilliants}` : ''}\n`;
+            });
+            if (clubState.matches.length > 0) {
+                msg += `\n📡 *Recent Results:*\n`;
+                clubState.matches.slice(0, 5).forEach(m => { msg += `• ${m.white} vs ${m.black}: ${m.resultLabel}\n`; });
+            }
+
+            const ta = document.createElement('textarea');
+            ta.value = msg;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast("Copied WhatsApp Standings to clipboard! 📋", "success");
+        });
+
+        document.getElementById('toggleSampleBtn').addEventListener('click', () => {
+            clubState = getSampleScreenshotData();
+            saveClubState();
+            showToast("Loaded sample club standings for screenshots!", "info");
+        });
+
+        document.getElementById('resetSeasonBtn').addEventListener('click', () => {
+            clubState = getFreshSeasonData();
+            saveClubState();
+            showToast("Reset all 14 members to fresh 1000 Elo season!", "success");
+        });
+
+        // Bot Events
+        document.getElementById('botRestartBtn').addEventListener('click', initBotGame);
+        document.getElementById('botSideSelect').addEventListener('change', initBotGame);
+        document.getElementById('botFlipBtn').addEventListener('click', () => { game.flipped = !game.flipped; renderBoard(); });
+        document.getElementById('botUndoBtn').addEventListener('click', () => {
+            if (game.thinking || game.history.length === 0) return;
+            const steps = (game.turn === game.humanSide && game.history.length >= 2) ? 2 : 1;
+            let snap = null;
+            for (let i = 0; i < steps; i++) {
+                if (game.history.length > 0) { snap = game.history.pop(); game.sanLog.pop(); }
+            }
+            if (snap) {
+                game.board = snap.board; game.turn = snap.turn; game.castling = snap.castling; game.enPassant = snap.enPassant;
+                game.over = false; game.lastBadge = null;
+                document.getElementById('botEndBanner').classList.add('hidden');
+                renderBoard(); renderBotLog();
+            }
+        });
+
+        // Lobby Events
+        document.getElementById('createLobbyRoomBtn').addEventListener('click', () => {
+            const code = 'DT' + Math.floor(10 + Math.random() * 89);
+            const time = document.getElementById('lobbyTimeSelect').value;
+            lobbyRooms.unshift({ code, host: activeMember, guest: null, time, status: "Open Seat" });
+            renderLobbyRooms();
+            showToast(`Created Room ${code}! Share code in WhatsApp.`, "success");
+        });
+
+        document.getElementById('joinLobbyCodeBtn').addEventListener('click', () => {
+            const code = document.getElementById('lobbyCodeInput').value.trim().toUpperCase();
+            if (!code) return;
+            const room = lobbyRooms.find(r => r.code === code);
+            if (!room) {
+                showToast(`Room ${code} not found!`, "error");
+                return;
+            }
+            if (!room.guest && room.host !== activeMember) {
+                room.guest = activeMember;
+                room.status = "Live • Move 1";
+            }
+            renderLobbyRooms();
+            showToast(`Connected to Room ${code}!`, "success");
+        });
+
+        // 3-Boards & Clock Events
+        document.getElementById('nextRotationBtn').addEventListener('click', () => {
+            renderThreeBoards();
+            showToast("Generated new 3-Board pairings!", "info");
+        });
+        document.getElementById('clockBottomBtn').addEventListener('click', () => tapClockSide('w'));
+        document.getElementById('clockTopBtn').addEventListener('click', () => tapClockSide('b'));
+        document.getElementById('clockPauseBtn').addEventListener('click', () => { clockState.running = null; syncClockUI(); });
+        document.getElementById('clockResetBtn').addEventListener('click', () => {
+            clockState.running = null; clockState.wSec = 300; clockState.bSec = 300; clockState.inc = 0; syncClockUI();
+        });
+        document.querySelectorAll('.preset-clock-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                clockState.running = null;
+                clockState.wSec = parseInt(btn.dataset.mins, 10) * 60;
+                clockState.bSec = parseInt(btn.dataset.mins, 10) * 60;
+                clockState.inc = parseInt(btn.dataset.inc, 10);
+                syncClockUI();
+            });
+        });
+
+        // Boot Everything Immediately
+        initDropdowns();
+        loadClubState();
+        renderStandingsTab();
+        renderBotGrid();
+        initBotGame();
+        renderLobbyRooms();
+        renderThreeBoards();
+        syncClockUI();
+    </script>
+</body>
+</html>
